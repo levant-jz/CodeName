@@ -209,7 +209,6 @@ export function registerSocketHandlers(io: Server): void {
 
       emitRoomState(io, session.roomCode);
       emitChatHistory(io, session.roomCode);
-      io.to(`room:${session.roomCode}`).emit('game:started');
     });
 
     socket.on(

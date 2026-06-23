@@ -162,15 +162,18 @@ export default function GamePage() {
                 : `${teamName(room.winner!)}获胜！`}
             </h2>
             {room.canRematch ? (
-              <button
-                type="button"
-                onClick={rematch}
-                className="mt-4 px-6 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 font-semibold text-gray-900"
-              >
-                重新游戏
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={rematch}
+                  className="mt-4 px-6 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 font-semibold text-gray-900"
+                >
+                  返回大厅
+                </button>
+                <p className="mt-3 text-white/50 text-sm">可调整分队后再次开始游戏</p>
+              </>
             ) : (
-              <p className="mt-4 text-white/60 text-sm">等待房主重新游戏…</p>
+              <p className="mt-4 text-white/60 text-sm">等待房主返回大厅…</p>
             )}
           </div>
         </div>

@@ -590,12 +590,30 @@ export class RoomManager {
     if (room.hostId !== playerId) return '只有房主可以重新游戏';
     if (room.phase !== 'ended') return '游戏尚未结束';
 
-    const err = canStartGame(room.players);
-    if (err) return err;
-
-    this.beginNewRound(room, true);
+    this.resetToLobby(room, true);
     this.persist();
     return null;
+  }
+
+  private resetToLobby(room: StoredRoom, clearChat: boolean): void {
+    this.clearPhaseTimer(room);
+    room.phase = 'waiting';
+    room.board = [];
+    room.startingTeam = 'red';
+    room.currentTeam = 'red';
+    room.turnPhase = 'clue';
+    room.currentClue = undefined;
+    room.guessesThisTurn = 0;
+    room.scores = { red: 9, blue: 8 };
+    room.winner = undefined;
+    room.loserTeam = undefined;
+    room.blindGuess = false;
+    room.actionLog = [];
+    room.turnStartedAt = undefined;
+    if (clearChat) {
+      room.chatMessages = [];
+      room.chatLastSent.clear();
+    }
   }
 
   markDisconnected(playerId: string): void {
