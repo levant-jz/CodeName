@@ -86,7 +86,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const socketRef = useRef<Socket | null>(null);
   const sessionRef = useRef<Session | null>(loadSession());
   const wasDisconnectedRef = useRef(false);
-  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   if (!socketRef.current) {
     const saved = loadSession();
