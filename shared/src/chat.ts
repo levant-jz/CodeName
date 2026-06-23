@@ -1,4 +1,4 @@
-import type { Team } from './types.js';
+import type { Team, Phase, Role } from './types.js';
 
 export type ChatMessageType = 'text' | 'sticker';
 
@@ -61,4 +61,20 @@ export function validateChatText(text: string): string | null {
 export function validateStickerId(stickerId: string): string | null {
   if (!STICKER_IDS.has(stickerId)) return '无效的表情';
   return null;
+}
+
+export const CHAT_SPYMASTER_BLOCKED = '间谍首脑无法在牌局中发送聊天消息';
+
+/** 是否允许该玩家在房间聊天中发言 */
+export function canPlayerSendChat(
+  phase: Phase,
+  role?: Role,
+): { allowed: boolean; error?: string } {
+  if (phase === 'playing' && role === 'spymaster') {
+    return { allowed: false, error: CHAT_SPYMASTER_BLOCKED };
+  }
+  if (phase !== 'waiting' && phase !== 'playing' && phase !== 'ended') {
+    return { allowed: false, error: '当前无法发送消息' };
+  }
+  return { allowed: true };
 }

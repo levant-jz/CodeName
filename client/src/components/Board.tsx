@@ -16,7 +16,7 @@ export default function Board({ cards, canGuess, onGuess, isSpymaster, fitViewpo
 
   if (fitViewport) {
     return (
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full">
+      <div className="flex-1 min-h-0 flex items-end justify-center w-full">
         <div className="grid grid-cols-5 grid-rows-5 gap-1 sm:gap-1.5 h-full max-h-full aspect-square w-auto max-w-full">
           {cards.map((card) => (
             <Card

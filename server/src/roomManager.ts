@@ -26,6 +26,9 @@ import {
   CHAT_RATE_MS,
   validateChatText,
   validateStickerId,
+  canPlayerSendChat,
+  ACTION_LOG_MAX,
+  type GameAction,
 } from '@codenames/shared';
 
 import { loadPersistedRooms, savePersistedRooms } from './roomPersistence.js';
@@ -55,6 +58,7 @@ export class RoomManager {
           operativeSeconds: DEFAULT_OPERATIVE_TIME_SEC,
         },
         blindGuess: room.blindGuess ?? false,
+        actionLog: room.actionLog ?? [],
         disconnectTimers: new Map(),
         chatMessages: [],
         chatLastSent: new Map(),
@@ -82,6 +86,14 @@ export class RoomManager {
 
   private persist(): void {
     savePersistedRooms(this.rooms);
+  }
+
+  private appendAction(room: StoredRoom, action: GameAction): void {
+    if (!room.actionLog) room.actionLog = [];
+    room.actionLog.push(action);
+    if (room.actionLog.length > ACTION_LOG_MAX) {
+      room.actionLog.splice(0, room.actionLog.length - ACTION_LOG_MAX);
+    }
   }
 
   private normalizeCode(code: string): string {
@@ -131,6 +143,7 @@ export class RoomManager {
       scores: { red: 9, blue: 8 },
       timerSettings: this.defaultTimerSettings(),
       blindGuess: false,
+      actionLog: [],
       disconnectTimers: new Map(),
       chatMessages: [],
       chatLastSent: new Map(),
@@ -267,6 +280,13 @@ export class RoomManager {
     if (!room || room.phase !== 'playing') return;
 
     if (room.turnPhase === 'clue') {
+      this.appendAction(room, {
+        type: 'timeout',
+        id: nanoid(),
+        team: room.currentTeam,
+        phase: 'clue',
+        createdAt: Date.now(),
+      });
       room.turnPhase = 'guess';
       room.blindGuess = true;
       room.currentClue = undefined;
@@ -277,6 +297,13 @@ export class RoomManager {
       return;
     }
 
+    this.appendAction(room, {
+      type: 'timeout',
+      id: nanoid(),
+      team: room.currentTeam,
+      phase: 'guess',
+      createdAt: Date.now(),
+    });
     this.switchToNextTeam(room);
     this.persist();
     this.emit(roomCode, 'turnChanged');
@@ -380,6 +407,7 @@ export class RoomManager {
     room.winner = undefined;
     room.loserTeam = undefined;
     room.blindGuess = false;
+    room.actionLog = [];
     if (clearChat) {
       room.chatMessages = [];
       room.chatLastSent.clear();
@@ -398,12 +426,12 @@ export class RoomManager {
   ): { message?: ChatMessage; error?: string } {
     const room = this.getRoomByPlayer(playerId);
     if (!room) return { error: '房间不存在' };
-    if (room.phase !== 'waiting' && room.phase !== 'playing' && room.phase !== 'ended') {
-      return { error: '当前无法发送消息' };
-    }
 
     const player = room.players.find((p) => p.id === playerId);
     if (!player) return { error: '玩家不存在' };
+
+    const chatPerm = canPlayerSendChat(room.phase, player.role);
+    if (!chatPerm.allowed) return { error: chatPerm.error };
 
     const now = Date.now();
     const lastSent = room.chatLastSent.get(playerId) ?? 0;
@@ -468,6 +496,16 @@ export class RoomManager {
     room.turnPhase = 'guess';
     room.guessesThisTurn = 0;
     room.blindGuess = false;
+    this.appendAction(room, {
+      type: 'clue',
+      id: nanoid(),
+      playerId,
+      nickname: player.nickname,
+      team: player.team!,
+      word: word.trim(),
+      number,
+      createdAt: Date.now(),
+    });
     this.beginPhase(room);
     this.persist();
     return null;
@@ -488,8 +526,23 @@ export class RoomManager {
       return '本回合猜词次数已用完';
     }
 
+    const card = room.board.find((c) => c.id === cardId);
+    if (!card) return '无效的卡片';
+    if (card.revealed) return '该词已被揭示';
+
     try {
       const result = applyGuess(room.board, cardId, room.currentTeam, room.scores);
+      this.appendAction(room, {
+        type: 'guess',
+        id: nanoid(),
+        playerId,
+        nickname: player.nickname,
+        team: room.currentTeam,
+        word: card.word,
+        cardType: card.type,
+        correct: card.type === room.currentTeam,
+        createdAt: Date.now(),
+      });
       room.board = result.board;
       room.scores = result.scores;
       room.guessesThisTurn += 1;

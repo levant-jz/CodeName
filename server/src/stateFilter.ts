@@ -78,6 +78,7 @@ export function filterRoomForPlayer(room: Room, playerId: string): RoomView {
     turnStartedAt: room.turnStartedAt,
     blindGuess: room.blindGuess ?? false,
     canSetTimers,
+    actionLog: room.actionLog ?? [],
   };
 }
 
