@@ -24,13 +24,16 @@ const spymasterHint: Record<string, string> = {
 
 export default function Card({ card, isSpymaster, canGuess, onClick, fitCell = false }: CardProps) {
   let className =
-    'flex items-center justify-center rounded-lg border-2 font-bold leading-tight text-center transition-all select-none ';
+    'flex items-center justify-center rounded-lg border-2 font-bold leading-snug text-center transition-all select-none ';
 
   if (fitCell) {
-    className += 'h-full w-full min-h-0 min-w-0 p-0.5 sm:p-1 text-[10px] sm:text-xs md:text-sm lg:text-base ';
+    className +=
+      'h-full w-full min-h-0 min-w-0 p-0.5 sm:p-1 tracking-[0.04em] sm:tracking-[0.05em] md:tracking-[0.06em] ' +
+      'text-lg sm:text-[1.3125rem] md:text-2xl lg:text-[1.6875rem] xl:text-3xl ';
   } else {
     className +=
-      'aspect-square p-1 sm:p-1.5 text-lg sm:text-xl md:text-2xl ';
+      'aspect-square p-1 sm:p-1.5 tracking-[0.05em] sm:tracking-[0.06em] md:tracking-[0.07em] ' +
+      'text-3xl sm:text-4xl md:text-[2.8125rem] ';
   }
 
   if (card.revealed && card.type) {
